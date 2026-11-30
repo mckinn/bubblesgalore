@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Network Graph Builder v11</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background-color: #f5f7fb;
+            color: #333;
+            display: flex;
+            height: 100vh;
+            gap: 16px;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 360px;
+            min-width: 360px;
+            background: white;
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        #canvas-container {
+            flex-grow: 1;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        h3 {
+            margin: 0 0 6px 0;
+            font-size: 15px;
+            color: #111;
+            border-bottom: 2px solid #eaeaea;
+            padding-bottom: 4px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .row-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .row-group>* {
+            flex: 1;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        input[type="range"] {
+            padding: 6px 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 13px;
+            width: 100%;
+        }
+
+        input[type="color"] {
+            padding: 2px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            height: 32px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #555;
+        }
+
+        button {
+            background: #0066cc;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #0052a3;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #bd2130;
+        }
+
+        .btn-secondary {
+            background: #555;
+        }
+
+        .btn-secondary:hover {
+            background: #333;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        #importFile {
+            display: none;
+        }
+
+        .list-container {
+            max-height: 120px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 4px;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 6px;
+            font-size: 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-item-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .list-item-actions button {
+            padding: 2px 6px;
+            font-size: 10px;
+        }
+
+        #nodeModal {
+            display: none;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 320px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            z-index: 100;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #nodeModalHeader {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 6px;
+        }
+
+        #nodeModalHeader h4 {
+            margin: 0;
+            font-size: 14px;
+            color: #1e293b;
+        }
+
+        #closeModalBtn {
+            background: transparent;
+            color: #888;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+
+        #closeModalBtn:hover {
+            color: #111;
+        }
+
+        #nodeNotesTextarea {
+            width: 100%;
+            height: 140px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .canvas-instructions {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #64748b;
+            pointer-events: none;
+            border: 1px solid #cbd5e1;
+            z-index: 20;
+        }
+
+        /* Graph-Wide Notes Box (Bottom-Right) */
+        #graphNotesBox {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            width: 340px;
+            height: 190px;
+            min-width: 200px;
+            min-height: 90px;
+            max-width: calc(100% - 24px);
+            max-height: calc(100% - 24px);
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(2px);
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #graphNotesBox.collapsed {
+            width: auto !important;
+            height: auto !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            resize: none;
+        }
+
+        #graphNotesHeader {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background: rgba(241, 245, 249, 0.9);
+            border-bottom: 1px solid #e2e8f0;
+            gap: 8px;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        #graphNotesBox.collapsed #graphNotesHeader {
+            border-bottom: none;
+        }
+
+        #graphNotesHeaderTitle {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #graphNotesControls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .notes-ctrl-btn {
+            background: transparent;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            line-height: 1.2;
+        }
+
+        .notes-ctrl-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        #graphNotesBody {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #graphNotesBox.collapsed #graphNotesBody {
+            display: none;
+        }
+
+        #graphNotesPreview {
+            flex-grow: 1;
+            padding: 10px 12px;
+            overflow-y: auto;
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: #1e293b;
+            cursor: text;
+        }
+
+        #graphNotesPreview:hover {
+            background: rgba(248, 250, 252, 0.45);
+        }
+
+        #graphNotesPreview h1,
+        #graphNotesPreview h2,
+        #graphNotesPreview h3 {
+            margin: 4px 0 6px 0;
+            border-bottom: none;
+            padding-bottom: 0;
+            color: #0f172a;
+        }
+
+        #graphNotesPreview h1 {
+            font-size: 15px;
+        }
+
+        #graphNotesPreview h2 {
+            font-size: 14px;
+        }
+
+        #graphNotesPreview h3 {
+            font-size: 13px;
+        }
+
+        #graphNotesPreview p {
+            margin: 0 0 6px 0;
+        }
+
+        #graphNotesPreview p:last-child {
+            margin-bottom: 0;
+        }
+
+        #graphNotesPreview ul,
+        #graphNotesPreview ol {
+            margin: 2px 0 6px 0;
+            padding-left: 18px;
+        }
+
+        #graphNotesPreview li {
+            margin-bottom: 2px;
+        }
+
+        #graphNotesPreview code {
+            background: rgba(226, 232, 240, 0.8);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11.5px;
+        }
+
+        #graphNotesPreview blockquote {
+            margin: 4px 0;
+            padding-left: 8px;
+            border-left: 3px solid #94a3b8;
+            color: #475569;
+        }
+
+        .notes-placeholder {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        #graphNotesEditor {
+            display: none;
+            flex-grow: 1;
+            width: 100%;
+            height: 100%;
+            padding: 10px 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.92);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #0f172a;
+            resize: none;
+            outline: none;
+        }
+
+        #graphNotesResizeHandle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 14px;
+            height: 14px;
+            cursor: nwse-resize;
+            z-index: 65;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            padding: 2px;
+            color: #94a3b8;
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        #graphNotesResizeHandle:hover {
+            color: #0066cc;
+        }
+
+        #graphNotesBox.collapsed #graphNotesResizeHandle {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="sidebar">
+        <!-- Global Physics Layout -->
+        <div class="control-group">
+            <h3>Global Physics Layout</h3>
+            <div class="slider-label"><span>Node Repulsion</span><span id="repulsion-val">300</span></div>
+            <input type="range" id="repulsion" min="50" max="1000" value="300"
+                oninput="document.getElementById('repulsion-val').innerText = this.value">
+
+            <div class="slider-label"><span>Central Gravity</span><span id="gravity-val">0.02</span></div>
+            <input type="range" id="gravity" min="0.01" max="0.06" step="0.002" value="0.02"
+                oninput="document.getElementById('gravity-val').innerText = this.value">
+
+            <div class="control-group" style="margin-top: 6px;">
+                <h3>Sub-tree Focus Emphasis</h3>
+                <div class="slider-label"><span>Focus Distance (Steps)</span><span id="steps-val">0</span></div>
+                <input type="number" id="focusSteps" min="0" max="10" value="0"
+                    oninput="document.getElementById('steps-val').innerText = this.value">
+            </div>
+
+            <div class="control-group" style="margin-top: 6px;">
+                <h3>Layer Visibility Filter</h3>
+                <div class="slider-label"><span>Min Display Layer</span><span id="display-layer-val">1</span></div>
+                <input type="number" id="displayLayer" min="1" max="99" value="1"
+                    oninput="document.getElementById('display-layer-val').innerText = this.value; updateUI();">
+            </div>
+        </div>
+
+        <!-- Add / Edit Node -->
+        <div class="control-group">
+            <h3>Node Operations</h3>
+            <div class="row-group">
+                <div style="flex: 2;">
+                    <label for="nodeName">Name</label>
+                    <input type="text" id="nodeName" placeholder="Node Name">
+                </div>
+                <div style="flex: 1;">
+                    <label for="nodeLayer" title="Node Layer (Default 1)">Layer</label>
+                    <input type="number" id="nodeLayer" min="1" max="99" value="1">
+                </div>
+                <div style="flex: 1;">
+                    <label for="nodeColor" title="Node Circle Color">Color</label>
+                    <input type="color" id="nodeColor" value="#0066cc">
+                </div>
+                <div style="flex: 1;">
+                    <label for="nodeTextColor" title="Text Highlight Color">Highlight</label>
+                    <input type="color" id="nodeTextColor" value="#ffffff">
+                </div>
+            </div>
+            <button onclick="window.addOrUpdateNode()" id="btnSaveNode">Add Node</button>
+
+            <label style="margin-top: 4px;">Existing Nodes</label>
+            <div class="list-container" id="nodesList"></div>
+        </div>
+
+        <!-- Add / Edit Edge -->
+        <div class="control-group">
+            <h3>Edge Operations</h3>
+            <div class="row-group">
+                <div>
+                    <label for="sourceNode">Source</label>
+                    <select id="sourceNode"></select>
+                </div>
+                <div>
+                    <label for="targetNode">Target</label>
+                    <select id="targetNode"></select>
+                </div>
+            </div>
+
+            <div class="row-group">
+                <div>
+                    <label for="edgeLabel">Edge Label</label>
+                    <input type="text" id="edgeLabel" placeholder="Optional edge label">
+                </div>
+                <div>
+                    <label for="edgeArrow">Arrow Style</label>
+                    <select id="edgeArrow">
+                        <option value="none">None (Undirected Line)</option>
+                        <option value="forward">Source → Target</option>
+                        <option value="backward">Target → Source</option>
+                        <option value="both">Both Ends (Source ↔ Target)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="slider-label" style="margin-top: 4px;"><span>Edge Rest Length</span><span
+                    id="length-val">150</span></div>
+            <input type="range" id="edgeLength" min="30" max="400" value="150"
+                oninput="document.getElementById('length-val').innerText = this.value">
+
+            <div class="slider-label"><span>Attraction Force (Stiffness)</span><span id="stiffness-val">0.04</span>
+            </div>
+            <input type="range" id="edgeStiffness" min="0.005" max="0.2" step="0.005" value="0.04"
+                oninput="document.getElementById('stiffness-val').innerText = this.value">
+
+            <div class="row-group">
+                <button onclick="window.addOrUpdateEdge()" id="btnSaveEdge">Connect / Update Edge</button>
+                <button class="btn-danger" onclick="window.deleteEdge()" id="btnDeleteEdgeForm"
+                    style="display: none;">Delete Edge</button>
+            </div>
+
+            <div style="margin-top: 6px;">
+                <label for="edgeBadgeMode">Edge Display Mode (Global)</label>
+                <select id="edgeBadgeMode" onchange="requestAnimationFrame(loop)">
+                    <option value="none">None (Clean Line)</option>
+                    <option value="length" selected>Line Length</option>
+                    <option value="label">Edge Label Text</option>
+                    <option value="both">Both (Label & Length)</option>
+                </select>
+            </div>
+
+            <label style="margin-top: 4px;">Existing Edges</label>
+            <div class="list-container" id="edgesList"></div>
+        </div>
+
+        <!-- Import / Export Controls -->
+        <div class="control-group" style="margin-top: auto;">
+            <h3>Data Configuration</h3>
+            <button class="btn-success" onclick="window.exportJSON()">Export Graph State (JSON)</button>
+            <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Import Graph State
+                (JSON)</button>
+            <button class="btn-secondary" onclick="window.resetView()" style="margin-top:4px;">Reset View (Center
+                Canvas)</button>
+            <input type="file" id="importFile" accept=".json">
+        </div>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="graphCanvas"></canvas>
+        <div class="canvas-instructions">💡 Drag node to move | Drag background to pan | Scroll to zoom | Click node to
+            edit name & notes</div>
+
+        <!-- Editable Node Text Modal -->
+        <div id="nodeModal">
+            <div id="nodeModalHeader">
+                <h4 id="modalTitle">Node Notes</h4>
+                <button id="closeModalBtn" onclick="window.closeNodeModal()">&times;</button>
+            </div>
+            <textarea id="nodeNotesTextarea" placeholder="Enter notes or text associated with this node..."></textarea>
+        </div>
+
+        <!-- Graph-Wide Overview Notes Box (Bottom-Right) -->
+        <div id="graphNotesBox">
+            <div id="graphNotesResizeHandle" title="Drag to resize">↖</div>
+            <div id="graphNotesHeader">
+                <span id="graphNotesHeaderTitle">📋 Graph Notes</span>
+                <div id="graphNotesControls">
+                    <button type="button" class="notes-ctrl-btn" id="btnToggleGraphNotesMode"
+                        onclick="window.toggleGraphNotesMode()" title="Switch between Edit and View mode">Edit</button>
+                    <button type="button" class="notes-ctrl-btn" id="btnToggleGraphNotesCollapse"
+                        onclick="window.toggleGraphNotesCollapse()" title="Collapse or expand notes">▾</button>
+                </div>
+            </div>
+            <div id="graphNotesBody">
+                <div id="graphNotesPreview" title="Click to edit graph description (supports Markdown)"></div>
+                <textarea id="graphNotesEditor"
+                    placeholder="Describe this graph using Markdown (# Heading, **bold**, *italic*, - list, `code`)..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const DEFAULT_NODE_COLOR = "#0066cc";
+        const DEFAULT_TEXT_HIGHLIGHT = "#ffffff";
+        const DEFAULT_EDGE_STIFFNESS = 0.04;
+        const DEFAULT_EDGE_LENGTH = 150;
+        const DEFAULT_ARROW = "none";
+        const DEFAULT_LAYER = 1;
+        const NODE_RADIUS = 14;
+        const DEFAULT_GRAPH_NOTES_WIDTH = 340;
+        const DEFAULT_GRAPH_NOTES_HEIGHT = 190;
+
+        let nodes = [
+            { id: "1", name: "Alpha", color: "#0066cc", textColor: "#ffffff", layer: 1, x: -75, y: 0, vx: 0, vy: 0, isPinned: false, notes: "Sample notes for Alpha node." },
+            { id: "2", name: "Beta", color: "#28a745", textColor: "#ffffff", layer: 1, x: 75, y: 0, vx: 0, vy: 0, isPinned: false, notes: "Sample notes for Beta node." }
+        ];
+        let edges = [
+            { id: "e1", source: "1", target: "2", label: "", length: 150, stiffness: 0.04, arrow: "forward" }
+        ];
+
+        let graphNotes = "";
+        let isGraphNotesEditing = false;
+        let isGraphNotesCollapsed = false;
+        let graphNotesSize = { width: DEFAULT_GRAPH_NOTES_WIDTH, height: DEFAULT_GRAPH_NOTES_HEIGHT };
+
+        let selectedNodeId = null;
+        let selectedEdgeId = null;
+        let activeModalNodeId = null;
+
+        let panX = canvas.parentElement.clientWidth / 2;
+        let panY = canvas.parentElement.clientHeight / 2;
+        let zoom = 1;
+        let isPanning = false;
+        let panStartX = 0;
+        let panStartY = 0;
+
+        let draggedNode = null;
+        let selectedPair = [];
+
+        // Lightweight Markdown Renderer (safe HTML escaping + common syntax)
+        function renderSimpleMarkdown(mdText) {
+            if (!mdText || !mdText.trim()) {
+                return '<div class="notes-placeholder">Click here to add a description or notes for this graph...</div>';
+            }
+
+            const escapeHtml = (str) => str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+
+            const formatInline = (line) => {
+                let s = escapeHtml(line);
+                s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+                s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+                s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+                s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+                s = s.replace(/_([^_]+)_/g, '<em>$1</em>');
+                return s;
+            };
+
+            const lines = mdText.replace(/\r\n/g, '\n').split('\n');
+            let html = [];
+            let inUl = false;
+            let inOl = false;
+
+            const closeLists = () => {
+                if (inUl) { html.push('</ul>'); inUl = false; }
+                if (inOl) { html.push('</ol>'); inOl = false; }
+            };
+
+            for (let rawLine of lines) {
+                const line = rawLine.trimEnd();
+                const trimmed = line.trim();
+
+                if (!trimmed) {
+                    closeLists();
+                    continue;
+                }
+
+                // Headings
+                if (/^###\s+/.test(trimmed)) {
+                    closeLists();
+                    html.push(`<h3>${formatInline(trimmed.replace(/^###\s+/, ''))}</h3>`);
+                    continue;
+                }
+                if (/^##\s+/.test(trimmed)) {
+                    closeLists();
+                    html.push(`<h2>${formatInline(trimmed.replace(/^##\s+/, ''))}</h2>`);
+                    continue;
+                }
+                if (/^#\s+/.test(trimmed)) {
+                    closeLists();
+                    html.push(`<h1>${formatInline(trimmed.replace(/^#\s+/, ''))}</h1>`);
+                    continue;
+                }
+
+                // Blockquote
+                if (/^>\s+/.test(trimmed)) {
+                    closeLists();
+                    html.push(`<blockquote>${formatInline(trimmed.replace(/^>\s+/, ''))}</blockquote>`);
+                    continue;
+                }
+
+                // Unordered list
+                if (/^[-*+]\s+/.test(trimmed)) {
+                    if (inOl) { html.push('</ol>'); inOl = false; }
+                    if (!inUl) { html.push('<ul>'); inUl = true; }
+                    html.push(`<li>${formatInline(trimmed.replace(/^[-*+]\s+/, ''))}</li>`);
+                    continue;
+                }
+
+                // Ordered list
+                if (/^\d+\.\s+/.test(trimmed)) {
+                    if (inUl) { html.push('</ul>'); inUl = false; }
+                    if (!inOl) { html.push('<ol>'); inOl = true; }
+                    html.push(`<li>${formatInline(trimmed.replace(/^\d+\.\s+/, ''))}</li>`);
+                    continue;
+                }
+
+                // Paragraph
+                closeLists();
+                html.push(`<p>${formatInline(trimmed)}</p>`);
+            }
+
+            closeLists();
+            return html.join('');
+        }
+
+        function setGraphNotesMode(editMode) {
+            const box = document.getElementById('graphNotesBox');
+            const preview = document.getElementById('graphNotesPreview');
+            const editor = document.getElementById('graphNotesEditor');
+            const toggleBtn = document.getElementById('btnToggleGraphNotesMode');
+
+            isGraphNotesEditing = editMode;
+
+            if (editMode) {
+                if (isGraphNotesCollapsed) {
+                    setGraphNotesCollapsed(false);
+                }
+                editor.value = graphNotes;
+                preview.style.display = 'none';
+                editor.style.display = 'block';
+                toggleBtn.innerText = 'Done';
+                editor.focus();
+            } else {
+                graphNotes = editor.value;
+                preview.innerHTML = renderSimpleMarkdown(graphNotes);
+                editor.style.display = 'none';
+                preview.style.display = 'block';
+                toggleBtn.innerText = 'Edit';
+            }
+        }
+
+        function setGraphNotesCollapsed(collapsed) {
+            const box = document.getElementById('graphNotesBox');
+            const collapseBtn = document.getElementById('btnToggleGraphNotesCollapse');
+            const modeBtn = document.getElementById('btnToggleGraphNotesMode');
+
+            // If collapsing while editing, commit text and return to presentation mode
+            if (collapsed && isGraphNotesEditing) {
+                setGraphNotesMode(false);
+            }
+
+            isGraphNotesCollapsed = collapsed;
+            if (collapsed) {
+                // Capture current expanded dimensions before collapsing
+                if (box.offsetWidth > 0 && box.offsetHeight > 0) {
+                    graphNotesSize.width = box.offsetWidth;
+                    graphNotesSize.height = box.offsetHeight;
+                }
+                box.classList.add('collapsed');
+                collapseBtn.innerText = '▴';
+                modeBtn.style.display = 'none';
+            } else {
+                box.classList.remove('collapsed');
+                box.style.width = `${graphNotesSize.width}px`;
+                box.style.height = `${graphNotesSize.height}px`;
+                collapseBtn.innerText = '▾';
+                modeBtn.style.display = 'inline-block';
+            }
+        }
+
+        window.toggleGraphNotesMode = function () {
+            setGraphNotesMode(!isGraphNotesEditing);
+        };
+
+        window.toggleGraphNotesCollapse = function () {
+            setGraphNotesCollapsed(!isGraphNotesCollapsed);
+        };
+
+        // Initialize Graph Notes interactions (isolated from canvas pan/zoom)
+        (function initGraphNotesBox() {
+            const box = document.getElementById('graphNotesBox');
+            const preview = document.getElementById('graphNotesPreview');
+            const editor = document.getElementById('graphNotesEditor');
+            const resizeHandle = document.getElementById('graphNotesResizeHandle');
+
+            // Stop all mouse/wheel events from bubbling to canvas
+            ['mousedown', 'click', 'dblclick', 'wheel'].forEach(evtName => {
+                box.addEventListener(evtName, e => e.stopPropagation());
+            });
+
+            // Clicking in presentation view switches to edit mode with cursor in window
+            preview.addEventListener('click', () => {
+                if (!isGraphNotesCollapsed && !isGraphNotesEditing) {
+                    setGraphNotesMode(true);
+                }
+            });
+
+            editor.addEventListener('input', () => {
+                graphNotes = editor.value;
+            });
+
+            // Return to presentation mode when editor loses focus (unless clicking the toggle button)
+            editor.addEventListener('blur', (e) => {
+                const related = e.relatedTarget;
+                if (related && (related.id === 'btnToggleGraphNotesMode' || related.id === 'btnToggleGraphNotesCollapse')) {
+                    return;
+                }
+                if (isGraphNotesEditing) {
+                    setGraphNotesMode(false);
+                }
+            });
+
+            // Top-left drag resize handle (natural for a bottom-right anchored box)
+            let isResizingNotes = false;
+            let resizeStartX = 0;
+            let resizeStartY = 0;
+            let startWidth = 0;
+            let startHeight = 0;
+
+            resizeHandle.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (isGraphNotesCollapsed) return;
+                isResizingNotes = true;
+                resizeStartX = e.clientX;
+                resizeStartY = e.clientY;
+                startWidth = box.offsetWidth;
+                startHeight = box.offsetHeight;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isResizingNotes) return;
+                const container = document.getElementById('canvas-container');
+                const maxW = container.clientWidth - 24;
+                const maxH = container.clientHeight - 24;
+                const dx = resizeStartX - e.clientX;
+                const dy = resizeStartY - e.clientY;
+                const newW = Math.min(Math.max(200, startWidth + dx), maxW);
+                const newH = Math.min(Math.max(90, startHeight + dy), maxH);
+                box.style.width = `${newW}px`;
+                box.style.height = `${newH}px`;
+                graphNotesSize.width = newW;
+                graphNotesSize.height = newH;
+            });
+
+            window.addEventListener('mouseup', () => {
+                // if (isResizingNotes) {
+                //     isResizingNotes = false;
+                // }
+                const stopResizingNotes = () => {
+                    isResizingNotes = false;
+                };
+                window.addEventListener('mouseup', stopResizingNotes, true);
+                window.addEventListener('blur', stopResizingNotes);
+            });
+
+            // Initial presentation render
+            preview.innerHTML = renderSimpleMarkdown(graphNotes);
+        })();
+
+        function resize() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.resetView = function () {
+            panX = canvas.width / 2;
+            panY = canvas.height / 2;
+            zoom = 1;
+        };
+
+        function screenToWorld(sx, sy) {
+            return {
+                x: (sx - panX) / zoom,
+                y: (sy - panY) / zoom
+            };
+        }
+
+        function getMinDisplayLayer() {
+            return parseInt(document.getElementById('displayLayer').value) || DEFAULT_LAYER;
+        }
+
+        function isNodeVisible(node) {
+            const nodeLayer = node.layer !== undefined ? node.layer : DEFAULT_LAYER;
+            return nodeLayer >= getMinDisplayLayer();
+        }
+
+        window.addOrUpdateNode = function () {
+            const nameInput = document.getElementById('nodeName');
+            const layerInput = document.getElementById('nodeLayer');
+            const colorInput = document.getElementById('nodeColor');
+            const textColorInput = document.getElementById('nodeTextColor');
+            const val = nameInput.value.trim();
+            const layerVal = parseInt(layerInput.value) || DEFAULT_LAYER;
+            if (!val) return;
+
+            if (selectedNodeId) {
+                const n = nodes.find(item => item.id === selectedNodeId);
+                if (n) {
+                    n.name = val;
+                    n.layer = layerVal;
+                    n.color = colorInput.value;
+                    n.textColor = textColorInput.value;
+                }
+                selectedNodeId = null;
+                document.getElementById('btnSaveNode').innerText = "Add Node";
+            } else {
+                nodes.push({
+                    id: Date.now().toString(),
+                    name: val,
+                    layer: layerVal,
+                    color: colorInput.value,
+                    textColor: textColorInput.value || DEFAULT_TEXT_HIGHLIGHT,
+                    x: (Math.random() * 40 - 20),
+                    y: (Math.random() * 40 - 20),
+                    vx: 0,
+                    vy: 0,
+                    isPinned: false,
+                    notes: ""
+                });
+            }
+            nameInput.value = '';
+            layerInput.value = DEFAULT_LAYER;
+            updateUI();
+        };
+
+        window.editNode = function (id) {
+            const n = nodes.find(item => item.id === id);
+            if (!n) return;
+            selectedNodeId = id;
+            document.getElementById('nodeName').value = n.name;
+            document.getElementById('nodeLayer').value = n.layer || DEFAULT_LAYER;
+            document.getElementById('nodeColor').value = n.color || DEFAULT_NODE_COLOR;
+            document.getElementById('nodeTextColor').value = n.textColor || DEFAULT_TEXT_HIGHLIGHT;
+            document.getElementById('btnSaveNode').innerText = "Update Node";
+            updateUI();
+        };
+
+        window.deleteNode = function (id) {
+            nodes = nodes.filter(n => n.id !== id);
+            edges = edges.filter(e => e.source !== id && e.target !== id);
+            if (selectedNodeId === id) {
+                selectedNodeId = null;
+                document.getElementById('btnSaveNode').innerText = "Add Node";
+                document.getElementById('nodeName').value = '';
+                document.getElementById('nodeLayer').value = DEFAULT_LAYER;
+            }
+            if (activeModalNodeId === id) {
+                window.closeNodeModal();
+            }
+            selectedPair = selectedPair.filter(nId => nId !== id);
+            updateUI();
+        };
+
+        window.addOrUpdateEdge = function () {
+            const src = document.getElementById('sourceNode').value;
+            const tgt = document.getElementById('targetNode').value;
+            const labelVal = document.getElementById('edgeLabel').value.trim();
+            const arrowStyle = document.getElementById('edgeArrow').value;
+            const len = parseInt(document.getElementById('edgeLength').value);
+            const stiff = parseFloat(document.getElementById('edgeStiffness').value);
+
+            if (!src || !tgt || src === tgt) {
+                alert("Please select two distinct endpoints.");
+                return;
+            }
+
+            const existingEdge = edges.find(e => (e.source === src && e.target === tgt) || (e.source === tgt && e.target === src));
+
+            if (selectedEdgeId || existingEdge) {
+                const e = edges.find(item => item.id === (selectedEdgeId || existingEdge.id));
+                if (e) {
+                    e.source = src;
+                    e.target = tgt;
+                    e.label = labelVal;
+                    e.length = len;
+                    e.stiffness = stiff;
+                    e.arrow = arrowStyle;
+                }
+                selectedEdgeId = null;
+            } else {
+                edges.push({
+                    id: Date.now().toString(),
+                    source: src,
+                    target: tgt,
+                    label: labelVal,
+                    length: len,
+                    stiffness: stiff,
+                    arrow: arrowStyle
+                });
+            }
+            resetEdgeForm();
+            updateUI();
+        };
+
+        window.editEdge = function (id) {
+            const e = edges.find(item => item.id === id);
+            if (!e) return;
+            selectedEdgeId = id;
+            document.getElementById('sourceNode').value = e.source;
+            document.getElementById('targetNode').value = e.target;
+            document.getElementById('edgeLabel').value = e.label || "";
+            document.getElementById('edgeArrow').value = e.arrow || DEFAULT_ARROW;
+            document.getElementById('edgeLength').value = e.length;
+            document.getElementById('edgeStiffness').value = e.stiffness;
+            document.getElementById('length-val').innerText = e.length;
+            document.getElementById('stiffness-val').innerText = e.stiffness;
+
+            document.getElementById('btnSaveEdge').innerText = "Update Edge";
+            document.getElementById('btnDeleteEdgeForm').style.display = "inline-block";
+        };
+
+        window.deleteEdge = function (id) {
+            const targetId = id || selectedEdgeId;
+            if (!targetId) return;
+
+            edges = edges.filter(e => e.id !== targetId);
+            resetEdgeForm();
+            updateUI();
+        };
+
+        function resetEdgeForm() {
+            selectedEdgeId = null;
+            document.getElementById('edgeLabel').value = '';
+            document.getElementById('btnSaveEdge').innerText = "Connect / Update Edge";
+            document.getElementById('btnDeleteEdgeForm').style.display = "none";
+        }
+
+        function openNodeModal(node) {
+            activeModalNodeId = node.id;
+            document.getElementById('modalTitle').innerText = `Notes: ${node.name}`;
+            const textarea = document.getElementById('nodeNotesTextarea');
+            textarea.value = node.notes || "";
+            document.getElementById('nodeModal').style.display = 'flex';
+        }
+
+        window.closeNodeModal = function () {
+            if (activeModalNodeId) {
+                const n = nodes.find(item => item.id === activeModalNodeId);
+                if (n) {
+                    n.notes = document.getElementById('nodeNotesTextarea').value;
+                }
+            }
+            activeModalNodeId = null;
+            document.getElementById('nodeModal').style.display = 'none';
+        };
+
+        document.getElementById('nodeNotesTextarea').addEventListener('input', function () {
+            if (activeModalNodeId) {
+                const n = nodes.find(item => item.id === activeModalNodeId);
+                if (n) {
+                    n.notes = this.value;
+                }
+            }
+        });
+
+        window.exportJSON = function () {
+            if (activeModalNodeId) {
+                const activeNode = nodes.find(n => n.id === activeModalNodeId);
+                if (activeNode) {
+                    activeNode.notes = document.getElementById('nodeNotesTextarea').value;
+                }
+            }
+
+            if (isGraphNotesEditing) {
+                graphNotes = document.getElementById('graphNotesEditor').value;
+            }
+
+            const notesBox = document.getElementById('graphNotesBox');
+            const currentWidth = (!isGraphNotesCollapsed && notesBox.offsetWidth > 0) ? notesBox.offsetWidth : graphNotesSize.width;
+            const currentHeight = (!isGraphNotesCollapsed && notesBox.offsetHeight > 0) ? notesBox.offsetHeight : graphNotesSize.height;
+
+            const state = {
+                graphNotes: {
+                    text: graphNotes,
+                    collapsed: isGraphNotesCollapsed,
+                    width: currentWidth,
+                    height: currentHeight
+                },
+                physics: {
+                    repulsion: parseInt(document.getElementById('repulsion').value),
+                    gravity: parseFloat(document.getElementById('gravity').value),
+                    focusSteps: parseInt(document.getElementById('focusSteps').value) || 0,
+                    displayLayer: getMinDisplayLayer(),
+                    edgeBadgeMode: document.getElementById('edgeBadgeMode').value
+                },
+                view: { panX, panY, zoom },
+                nodes: nodes.map(n => ({
+                    id: n.id,
+                    name: n.name,
+                    layer: n.layer || DEFAULT_LAYER,
+                    color: n.color,
+                    textColor: n.textColor || DEFAULT_TEXT_HIGHLIGHT,
+                    x: n.x,
+                    y: n.y,
+                    notes: n.notes || ""
+                })),
+                edges: edges.map(e => ({
+                    id: e.id || Date.now().toString(),
+                    source: e.source,
+                    target: e.target,
+                    label: e.label || "",
+                    length: e.length || e.weight || DEFAULT_EDGE_LENGTH,
+                    stiffness: e.stiffness || DEFAULT_EDGE_STIFFNESS,
+                    arrow: e.arrow || DEFAULT_ARROW
+                }))
+            };
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "graph_config.json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+
+        document.getElementById('importFile').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                try {
+                    const p = JSON.parse(evt.target.result);
+                    if (!p.nodes || !p.edges) throw new Error("Invalid structure");
+
+                    nodes = p.nodes.map(n => ({
+                        id: n.id,
+                        name: n.name,
+                        layer: n.layer !== undefined ? n.layer : DEFAULT_LAYER,
+                        color: n.color || DEFAULT_NODE_COLOR,
+                        textColor: n.textColor || DEFAULT_TEXT_HIGHLIGHT,
+                        x: n.x || 0,
+                        y: n.y || 0,
+                        vx: 0,
+                        vy: 0,
+                        isPinned: false,
+                        notes: n.notes || ""
+                    }));
+
+                    edges = p.edges.map(eg => ({
+                        id: eg.id || Date.now().toString() + Math.random(),
+                        source: eg.source,
+                        target: eg.target,
+                        label: eg.label || "",
+                        length: eg.length || eg.weight || DEFAULT_EDGE_LENGTH,
+                        stiffness: eg.stiffness || DEFAULT_EDGE_STIFFNESS,
+                        arrow: eg.arrow || DEFAULT_ARROW
+                    }));
+
+                    if (p.physics) {
+                        document.getElementById('repulsion').value = p.physics.repulsion || 300;
+                        document.getElementById('gravity').value = p.physics.gravity || 0.02;
+                        document.getElementById('repulsion-val').innerText = document.getElementById('repulsion').value;
+                        document.getElementById('gravity-val').innerText = document.getElementById('gravity').value;
+
+                        if (p.physics.focusSteps !== undefined) {
+                            document.getElementById('focusSteps').value = p.physics.focusSteps;
+                            document.getElementById('steps-val').innerText = p.physics.focusSteps;
+                        }
+                        if (p.physics.displayLayer !== undefined) {
+                            document.getElementById('displayLayer').value = p.physics.displayLayer;
+                            document.getElementById('display-layer-val').innerText = p.physics.displayLayer;
+                        }
+                        if (p.physics.edgeBadgeMode !== undefined) {
+                            document.getElementById('edgeBadgeMode').value = p.physics.edgeBadgeMode;
+                        } else if (p.physics.showLineLengths !== undefined) {
+                            document.getElementById('edgeBadgeMode').value = p.physics.showLineLengths ? 'length' : 'none';
+                        }
+                    }
+
+                    if (p.view) {
+                        panX = p.view.panX ?? (canvas.width / 2);
+                        panY = p.view.panY ?? (canvas.height / 2);
+                        zoom = p.view.zoom || 1;
+                    }
+
+                    // Restore Graph-Wide Notes with backward compatibility for older JSON files
+                    if (p.graphNotes !== undefined) {
+                        if (typeof p.graphNotes === 'string') {
+                            graphNotes = p.graphNotes;
+                            graphNotesSize = { width: DEFAULT_GRAPH_NOTES_WIDTH, height: DEFAULT_GRAPH_NOTES_HEIGHT };
+                            setGraphNotesMode(false);
+                            setGraphNotesCollapsed(false);
+                        } else {
+                            graphNotes = p.graphNotes.text || "";
+                            graphNotesSize = {
+                                width: p.graphNotes.width || DEFAULT_GRAPH_NOTES_WIDTH,
+                                height: p.graphNotes.height || DEFAULT_GRAPH_NOTES_HEIGHT
+                            };
+                            setGraphNotesMode(false);
+                            setGraphNotesCollapsed(Boolean(p.graphNotes.collapsed));
+                        }
+                    } else {
+                        graphNotes = "";
+                        graphNotesSize = { width: DEFAULT_GRAPH_NOTES_WIDTH, height: DEFAULT_GRAPH_NOTES_HEIGHT };
+                        setGraphNotesMode(false);
+                        setGraphNotesCollapsed(false);
+                    }
+
+                    selectedPair = [];
+                    window.closeNodeModal();
+                    resetEdgeForm();
+                    updateUI();
+                } catch (err) {
+                    alert("Error loading JSON: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            this.value = '';
+        });
+
+        canvas.addEventListener('mousedown', e => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseScreenX = e.clientX - rect.left;
+            const mouseScreenY = e.clientY - rect.top;
+            const worldPos = screenToWorld(mouseScreenX, mouseScreenY);
+
+            let clickedNode = null;
+            for (let n of nodes) {
+                if (!isNodeVisible(n)) continue;
+                const dist = Math.hypot(n.x - worldPos.x, n.y - worldPos.y);
+                if (dist < NODE_RADIUS / zoom) {
+                    clickedNode = n;
+                    break;
+                }
+            }
+
+            if (clickedNode) {
+                draggedNode = clickedNode;
+                draggedNode.isPinned = true;
+
+                // Sync clicked node into Node Operations Name Field
+                window.editNode(clickedNode.id);
+                openNodeModal(clickedNode);
+
+                if (selectedPair.length === 0) {
+                    selectedPair.push(clickedNode.id);
+                } else if (selectedPair.length === 1) {
+                    if (selectedPair[0] !== clickedNode.id) {
+                        selectedPair.push(clickedNode.id);
+                        populatePairInForm(selectedPair[0], selectedPair[1]);
+                    } else {
+                        selectedPair = [];
+                    }
+                } else {
+                    selectedPair = [clickedNode.id];
+                }
+            } else {
+                // CLICKED BACKGROUND: Clear all selections & reset forms
+                selectedNodeId = null;
+                selectedEdgeId = null;
+                selectedPair = [];
+
+                // Reset Node Operations form
+                document.getElementById('nodeName').value = '';
+                document.getElementById('nodeLayer').value = DEFAULT_LAYER;
+                document.getElementById('nodeColor').value = DEFAULT_NODE_COLOR;
+                document.getElementById('nodeTextColor').value = DEFAULT_TEXT_HIGHLIGHT;
+                document.getElementById('btnSaveNode').innerText = "Add Node";
+
+                // Close text notes modal
+                window.closeNodeModal();
+
+                // Reset Edge Operations form
+                resetEdgeForm();
+
+                // Refresh UI list highlights
+                updateUI();
+
+                // Start Canvas Panning
+                isPanning = true;
+                panStartX = e.clientX - panX;
+                panStartY = e.clientY - panY;
+            }
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            if (draggedNode) {
+                const rect = canvas.getBoundingClientRect();
+                const mouseScreenX = e.clientX - rect.left;
+                const mouseScreenY = e.clientY - rect.top;
+                const worldPos = screenToWorld(mouseScreenX, mouseScreenY);
+                draggedNode.x = worldPos.x;
+                draggedNode.y = worldPos.y;
+                draggedNode.vx = 0;
+                draggedNode.vy = 0;
+            } else if (isPanning) {
+                panX = e.clientX - panStartX;
+                panY = e.clientY - panStartY;
+            }
+        });
+
+        const handleMouseUp = () => {
+            if (draggedNode) {
+                draggedNode.isPinned = false;
+                draggedNode = null;
+            }
+            isPanning = false;
+        };
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('mouseleave', handleMouseUp);
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+            const newZoom = Math.min(Math.max(0.1, zoom * zoomFactor), 5.0);
+
+            panX = mouseX - (mouseX - panX) * (newZoom / zoom);
+            panY = mouseY - (mouseY - panY) * (newZoom / zoom);
+            zoom = newZoom;
+        }, { passive: false });
+
+        function populatePairInForm(srcId, tgtId) {
+            document.getElementById('sourceNode').value = srcId;
+            document.getElementById('targetNode').value = tgtId;
+
+            const existingEdge = edges.find(e =>
+                (e.source === srcId && e.target === tgtId) ||
+                (e.source === tgtId && e.target === srcId)
+            );
+
+            if (existingEdge) {
+                window.editEdge(existingEdge.id);
+            } else {
+                selectedEdgeId = null;
+                document.getElementById('edgeLabel').value = '';
+                document.getElementById('btnSaveEdge').innerText = "Connect / Update Edge";
+                document.getElementById('btnDeleteEdgeForm').style.display = "none";
+            }
+        }
+
+        function updateUI() {
+            updateDropdowns();
+            renderNodesList();
+            renderEdgesList();
+        }
+
+        function updateDropdowns() {
+            const s = document.getElementById('sourceNode');
+            const t = document.getElementById('targetNode');
+            s.innerHTML = '';
+            t.innerHTML = '';
+            nodes.forEach(n => {
+                const label = `[L${n.layer || DEFAULT_LAYER}] ${n.name}`;
+                s.options.add(new Option(label, n.id));
+                t.options.add(new Option(label, n.id));
+            });
+        }
+
+        function renderNodesList() {
+            const container = document.getElementById('nodesList');
+            container.innerHTML = '';
+
+            // Check if a node is currently active across any selection state
+            const isNodeSelected = (node) => {
+                return (
+                    node.id === selectedNodeId ||
+                    node.id === activeModalNodeId ||
+                    selectedPair.includes(node.id)
+                );
+            };
+
+            // Sort: selected nodes bubble to index 0
+            const sortedNodes = [...nodes].sort((a, b) => {
+                const aSel = isNodeSelected(a);
+                const bSel = isNodeSelected(b);
+                if (aSel && !bSel) return -1;
+                if (!aSel && bSel) return 1;
+                return 0;
+            });
+
+            sortedNodes.forEach(n => {
+                const selected = isNodeSelected(n);
+                const visible = isNodeVisible(n);
+                const item = document.createElement('div');
+                item.className = 'list-item';
+
+                if (selected) {
+                    item.style.backgroundColor = '#e2e8f0';
+                    item.style.fontWeight = 'bold';
+                }
+                if (!visible) {
+                    item.style.opacity = '0.5';
+                }
+
+                item.innerHTML = `
+                <span><span style="color:${n.color}">●</span> <strong>[L${n.layer || DEFAULT_LAYER}]</strong> ${n.name} ${n.notes ? '📝' : ''}</span>
+                <div class="list-item-actions">
+                    <button onclick="window.editNode('${n.id}')">Edit</button>
+                    <button class="btn-danger" onclick="window.deleteNode('${n.id}')">X</button>
+                </div>
+            `;
+                container.appendChild(item);
+            });
+        }
+
+        function renderEdgesList() {
+            const container = document.getElementById('edgesList');
+            container.innerHTML = '';
+            edges.forEach(e => {
+                const src = nodes.find(n => n.id === e.source);
+                const tgt = nodes.find(n => n.id === e.target);
+                if (!src || !tgt) return;
+
+                let arrowSymbol = "—";
+                if (e.arrow === "forward") arrowSymbol = "→";
+                if (e.arrow === "backward") arrowSymbol = "←";
+                if (e.arrow === "both") arrowSymbol = "↔";
+
+                const labelPart = e.label ? ` "${e.label}"` : "";
+                const visible = isNodeVisible(src) && isNodeVisible(tgt);
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                if (!visible) {
+                    item.style.opacity = '0.5';
+                }
+                item.innerHTML = `
+                    <span>${src.name} ${arrowSymbol} ${tgt.name}${labelPart} (L:${e.length})</span>
+                    <div class="list-item-actions">
+                        <button onclick="window.editEdge('${e.id}')">Edit</button>
+                        <button class="btn-danger" onclick="window.deleteEdge('${e.id}')">X</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Draw Arrow Head Helper
+        function drawArrowHead(ctx, fromX, fromY, toX, toY, nodeRadius) {
+            const headLen = 10;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+
+            // Stop arrow at boundary of target node
+            const endX = toX - nodeRadius * Math.cos(angle);
+            const endY = toY - nodeRadius * Math.sin(angle);
+
+            ctx.beginPath();
+            ctx.moveTo(endX, endY);
+            ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(endX, endY);
+            ctx.fillStyle = '#64748b';
+            ctx.fill();
+        }
+
+        function getEmphasizedElements() {
+            const steps = parseInt(document.getElementById('focusSteps').value) || 0;
+            const emphasizedNodes = new Map(); // nodeId -> distance
+            const emphasizedEdges = new Set();  // edgeId
+
+            if (steps <= 0 || !selectedNodeId) {
+                return { emphasizedNodes, emphasizedEdges };
+            }
+
+            // Ensure the selected root node itself is currently visible
+            const rootNode = nodes.find(n => n.id === selectedNodeId);
+            if (!rootNode || !isNodeVisible(rootNode)) {
+                return { emphasizedNodes, emphasizedEdges };
+            }
+
+            // BFS initialization
+            const queue = [{ id: selectedNodeId, dist: 0 }];
+            emphasizedNodes.set(selectedNodeId, 0);
+
+            while (queue.length > 0) {
+                const { id, dist } = queue.shift();
+
+                if (dist >= steps) continue;
+
+                // Find adjacent connected visible nodes
+                edges.forEach(e => {
+                    let sNode = nodes.find(n => n.id === e.source);
+                    let tNode = nodes.find(n => n.id === e.target);
+                    if (!sNode || !tNode || !isNodeVisible(sNode) || !isNodeVisible(tNode)) return;
+
+                    let neighborId = null;
+                    if (e.source === id) neighborId = e.target;
+                    if (e.target === id) neighborId = e.source;
+
+                    if (neighborId) {
+                        emphasizedEdges.add(e.id);
+                        if (!emphasizedNodes.has(neighborId)) {
+                            emphasizedNodes.set(neighborId, dist + 1);
+                            queue.push({ id: neighborId, dist: dist + 1 });
+                        }
+                    }
+                });
+            }
+
+            return { emphasizedNodes, emphasizedEdges };
+        }
+
+        function loop() {
+            const rep = parseInt(document.getElementById('repulsion').value);
+            const grav = parseFloat(document.getElementById('gravity').value);
+            const badgeMode = document.getElementById('edgeBadgeMode').value;
+
+            const visibleNodes = nodes.filter(isNodeVisible);
+            const visibleNodeIds = new Set(visibleNodes.map(n => n.id));
+            const visibleEdges = edges.filter(e => visibleNodeIds.has(e.source) && visibleNodeIds.has(e.target));
+
+            // 1. Repulsion (only between visible nodes)
+            for (let i = 0; i < visibleNodes.length; i++) {
+                for (let j = i + 1; j < visibleNodes.length; j++) {
+                    let dx = visibleNodes[j].x - visibleNodes[i].x;
+                    let dy = visibleNodes[j].y - visibleNodes[i].y;
+                    let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    let force = (rep * rep) / dist;
+                    let fx = (dx / dist) * force * 0.01;
+                    let fy = (dy / dist) * force * 0.01;
+
+                    if (!visibleNodes[i].isPinned) { visibleNodes[i].vx -= fx; visibleNodes[i].vy -= fy; }
+                    if (!visibleNodes[j].isPinned) { visibleNodes[j].vx += fx; visibleNodes[j].vy += fy; }
+                }
+            }
+
+            // 2. Edge Springs (only visible edges)
+            visibleEdges.forEach(e => {
+                let s = visibleNodes.find(n => n.id === e.source);
+                let t = visibleNodes.find(n => n.id === e.target);
+                if (!s || !t) return;
+
+                let dx = t.x - s.x;
+                let dy = t.y - s.y;
+                let d = Math.sqrt(dx * dx + dy * dy) || 1;
+                let f = (d - (e.length || DEFAULT_EDGE_LENGTH)) * (e.stiffness || DEFAULT_EDGE_STIFFNESS);
+                let fx = (dx / d) * f;
+                let fy = (dy / d) * f;
+
+                if (!s.isPinned) { s.vx += fx; s.vy += fy; }
+                if (!t.isPinned) { t.vx -= fx; t.vy -= fy; }
+            });
+
+            // 3. Central Gravity (only visible nodes)
+            visibleNodes.forEach(n => {
+                if (!n.isPinned) {
+                    n.vx += (0 - n.x) * grav;
+                    n.vy += (0 - n.y) * grav;
+                    n.vx *= 0.8;
+                    n.vy *= 0.8;
+                    n.x += n.vx;
+                    n.y += n.vy;
+                }
+            });
+
+            // Clear screen & fill canvas background with solid white
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(panX, panY);
+            ctx.scale(zoom, zoom);
+
+            // Render Edges
+            const { emphasizedNodes, emphasizedEdges } = getEmphasizedElements();
+
+            visibleEdges.forEach(e => {
+                let s = visibleNodes.find(n => n.id === e.source);
+                let t = visibleNodes.find(n => n.id === e.target);
+                if (!s || !t) return;
+
+                const isEmphasized = emphasizedEdges.has(e.id);
+
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(t.x, t.y);
+                if (isEmphasized) {
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.lineWidth = 5 / zoom;
+                } else {
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 2 / zoom;
+                }
+                ctx.stroke();
+
+                // Directional Arrows
+                const style = e.arrow || DEFAULT_ARROW;
+                if (style === "forward" || style === "both") {
+                    drawArrowHead(ctx, s.x, s.y, t.x, t.y, NODE_RADIUS);
+                }
+                if (style === "backward" || style === "both") {
+                    drawArrowHead(ctx, t.x, t.y, s.x, s.y, NODE_RADIUS);
+                }
+
+                // Render Edge Badge based on global Edge Display Mode
+                let badgeText = "";
+                const hasLabel = e.label && e.label.trim().length > 0;
+                if (badgeMode === "length") {
+                    badgeText = `${e.length}`;
+                } else if (badgeMode === "label" && hasLabel) {
+                    badgeText = e.label.trim();
+                } else if (badgeMode === "both") {
+                    badgeText = hasLabel ? `${e.label.trim()} (${e.length})` : `${e.length}`;
+                }
+
+                if (badgeText) {
+                    const midX = (s.x + t.x) / 2;
+                    const midY = (s.y + t.y) / 2;
+
+                    ctx.font = `${10 / zoom}px sans-serif`;
+                    const textWidth = ctx.measureText(badgeText).width;
+                    const boxWidth = Math.max(28 / zoom, textWidth + (10 / zoom));
+                    const boxHeight = 16 / zoom;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(midX - boxWidth / 2, midY - boxHeight / 2, boxWidth, boxHeight);
+                    ctx.strokeStyle = isEmphasized ? '#2563eb' : '#cbd5e1';
+                    ctx.lineWidth = 1 / zoom;
+                    ctx.strokeRect(midX - boxWidth / 2, midY - boxHeight / 2, boxWidth, boxHeight);
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(badgeText, midX, midY);
+                }
+            });
+
+            // Render Nodes
+            visibleNodes.forEach(n => {
+                const isEmphasized = emphasizedNodes.has(n.id);
+
+                ctx.save();
+                if (isEmphasized) {
+                    ctx.shadowColor = 'rgba(37, 99, 235, 0.6)';
+                    ctx.shadowBlur = 12 / zoom;
+                }
+
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, isEmphasized ? NODE_RADIUS * 1.3 : NODE_RADIUS, 0, 2 * Math.PI);
+                ctx.fillStyle = n.color || DEFAULT_NODE_COLOR;
+                ctx.fill();
+
+                if (selectedPair.includes(n.id)) {
+                    ctx.strokeStyle = '#ff9900';
+                    ctx.lineWidth = 4 / zoom;
+                } else if (activeModalNodeId === n.id) {
+                    ctx.strokeStyle = '#28a745';
+                    ctx.lineWidth = 4 / zoom;
+                } else if (isEmphasized) {
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.lineWidth = 3 / zoom;
+                } else {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2 / zoom;
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                if (n.notes) {
+                    ctx.beginPath();
+                    ctx.arc(n.x + 10, n.y - 10, 4 / zoom, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#ff9900';
+                    ctx.fill();
+                }
+
+                // Render Node Name with Text Highlight Box
+                ctx.font = `bold ${12 / zoom}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+
+                const textMetrics = ctx.measureText(n.name);
+                const textWidth = textMetrics.width;
+                const textHeight = 14 / zoom;
+                const textY = n.y - (18 / zoom);
+
+                // Draw background highlight box behind text
+                ctx.fillStyle = n.textColor || DEFAULT_TEXT_HIGHLIGHT;
+                ctx.fillRect(n.x - (textWidth / 2) - (4 / zoom), textY - textHeight, textWidth + (8 / zoom), textHeight + (2 / zoom));
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1 / zoom;
+                ctx.strokeRect(n.x - (textWidth / 2) - (4 / zoom), textY - textHeight, textWidth + (8 / zoom), textHeight + (2 / zoom));
+
+                // Draw Text
+                ctx.fillStyle = '#1e293b';
+                ctx.fillText(n.name, n.x, textY);
+            });
+
+            ctx.restore();
+
+            requestAnimationFrame(loop);
+        }
+
+        updateUI();
+        loop();
+    </script>
+</body>
+
+</html>

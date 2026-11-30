@@ -1,0 +1,53 @@
+{
+  "graphNotes": {
+    "text": "# Welcome to Bubbles Galore - A stand-alone quasi-mind-map tool\n\n# Description\nThis is a stand-alone HTML page that is run from your filesystem that creates a collection of linked nodes and edges.  The intent is to support creative thinking about ideas or concepts and their interrelationships.  **this is intended for local file system hosting only and has not been evaluated from a security perspective**\n\n## Capabilities\nBasically this page allows the creation and interlinking of nodes in a graph, and distributes the nodes on the canvas based on some pretty loose physics.  Additionally, at the page level, in the bottom left there is a button that allows the creation of notes that are associates with the entire graph.\n\n### Operations\n- select a node by clicking on it\n- deselect the currently selected node and related edge(s) by selecting whitespace ( be careful when typing whitespace: the 'w is close to the 's')\n- selecting a link by selection of one node and then the other\n\n### Nodes\n- creation of Nodes - if no Node is selective, filling in the characteristics and selecting \"Add Node\".  Node actions include:\n- Naming Nodes\n- Coloring of Nodes,  and Highlighting of the Node name\n- Adding text notes to Nodes\n- Assigning layers to Nodes\nAll nodes characteristics can be modified, and the node can be deleted,  if the node is selected.\n\n### Edges\n- creation of edges: if nothing is selected, selecting a node and then the one it is to be connected to, filling out the characteristics, and then selecting \"Add Edge\".  Edge characteristic include \n- Source and Target - the interconnected nodes.   Established at the time of node interconnection\n- Label - applying meaning to the edge\n- Arrow Style - allowing apparent directionality\n- Edge Rest Length , allowing for input into the overall shape of the final graph\n- Attraction Force (Stiffness) - controlling springiness of the inter-node distance \nAll edge characteristics can be modified if the edge is selected.  The Edge Display Mode allows the display of text, line length, both or none of the above.\nEdge deletion is possible for selected Edges. \n\n## Settings\n- Node Repulsion - force that keeps elements from colliding (falling in to the black hole) when they do not have explicit edges between them\n- Central Gravity - attractive force that pulls nodes together, and governs the overall shape of the graph (the black hole)\n- Sub-tree Focus Emphasis - a highlighting function that emphasizes clusters of nodes.  The emphasis extends n links from the selected node\n- Layer Visibility Filter - this tool allows to assign layer numbers to nodes.  The tool will display all layers at or above the `Layer Visibility Filter`\n\n## Saving your work\nImport and export of JSON files describing the graph is possible to the local file system.",
+    "collapsed": true,
+    "width": 575,
+    "height": 762
+  },
+  "physics": {
+    "repulsion": 300,
+    "gravity": 0.02,
+    "focusSteps": 0,
+    "displayLayer": 1,
+    "edgeBadgeMode": "length"
+  },
+  "view": {
+    "panX": 636,
+    "panY": 458.5,
+    "zoom": 1
+  },
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Alpha",
+      "layer": 1,
+      "color": "#0066cc",
+      "textColor": "#ffffff",
+      "x": -103.48469228349535,
+      "y": 0,
+      "notes": "Sample notes for Alpha node.\n\nCheck out the Graph Notes at the bottom right"
+    },
+    {
+      "id": "2",
+      "name": "Beta",
+      "layer": 1,
+      "color": "#28a745",
+      "textColor": "#ffffff",
+      "x": 103.48469228349535,
+      "y": 0,
+      "notes": "Sample notes for Beta node.\n\nCheck out the Graph Notes at the bottom right"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "1",
+      "target": "2",
+      "label": "",
+      "length": 150,
+      "stiffness": 0.04,
+      "arrow": "forward"
+    }
+  ]
+}
