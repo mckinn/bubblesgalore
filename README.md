@@ -3,6 +3,10 @@
 # Description
 This is a stand-alone HTML page that is run from your filesystem that creates a collection of linked nodes and edges.  The intent is to support creative thinking about ideas or concepts and their interrelationships.  **this is intended for local file system hosting only and has not been evaluated from a security perspective**
 
+## Running the tool
+1. open the graphit.html tool in your favorite browser from your filesystem
+2. play to your heart's content.
+
 ## Capabilities
 Basically this page allows the creation and interlinking of nodes in a graph, and distributes the nodes on the canvas based on some pretty loose physics.  Additionally, at the page level, in the bottom left there is a button that allows the creation of notes that are associates with the entire graph.
 
